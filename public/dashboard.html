@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Cinemax API</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header>
+  <a class="logo" href="/"><span class="mark">C</span><span>CINEMAX API<small>by Bera Tech</small></span></a>
+  <nav><a href="/">APIs</a><a href="#" onclick="logout()">Logout</a></nav>
+</header>
+<section>
+  <h2 id="hello">Dashboard</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Your API key</h3>
+      <div class="keybox" id="key">…</div>
+      <div class="row">
+        <button class="btn" onclick="copyKey(this)">Copy key</button>
+        <button class="btn ghost" onclick="regen()">Regenerate</button>
+      </div>
+      <p id="keyStatus"></p>
+    </div>
+    <div class="card">
+      <h3>Plan &amp; usage</h3>
+      <p style="font-size:22px;margin:4px 0"><b id="planName">…</b> <span style="color:var(--muted);font-size:15px" id="expiry"></span></p>
+      <div class="bar"><i id="usageBar" style="width:0%"></i></div>
+      <p id="usageText"></p>
+      <p style="color:var(--muted)">Send your key as an <code>x-api-key</code> header or <code>?apikey=</code> on any endpoint.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <h2>Upgrade / renew</h2>
+  <div class="plans" id="plans"></div>
+  <div class="card" style="margin-top:16px;max-width:520px">
+    <h3>Pay with M-Pesa</h3>
+    <label>Selected plan</label>
+    <div class="keybox" id="selPlan">Personal — KES 300/month</div>
+    <label>M-Pesa phone number</label>
+    <input id="phone" placeholder="07… or 254…" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:10px">
+    <div class="row"><button class="btn" id="buyBtn" onclick="buy()">Send STK push</button></div>
+    <p class="msg" id="payMsg"></p>
+  </div>
+</section>
+<footer>© 2026 Bera Tech · Cinemax API</footer>
+<script>
+let me = null, selected = "personal";
+async function logout(){ await fetch("/api/auth/logout",{method:"POST"}); location.href="/"; }
+async function load(){
+  const r = await fetch("/api/auth/me"); const d = await r.json();
+  if (!d.success) { location.href = "/login"; return; }
+  me = d.data;
+  document.getElementById("hello").textContent = "Karibu, " + me.user.name;
+  document.getElementById("key").textContent = me.apiKey;
+  document.getElementById("keyStatus").textContent = "Status: " + me.keyStatus;
+  document.getElementById("planName").textContent = me.planName + " plan";
+  document.getElementById("expiry").textContent = me.expiresAt ? "· expires " + new Date(me.expiresAt).toLocaleDateString() : "· no expiry";
+  const pct = Math.min(100, Math.round(me.usedToday / me.dailyLimit * 100));
+  document.getElementById("usageBar").style.width = pct + "%";
+  document.getElementById("usageText").textContent = me.usedToday.toLocaleString() + " / " + me.dailyLimit.toLocaleString() + " requests today";
+  document.getElementById("plans").innerHTML = Object.values(me.plans).filter(p => p.id !== "demo").map(p =>
+    `<div class="plan ${p.id===selected?"hot":""}"><div style="color:var(--muted);font-weight:700">${p.name.toUpperCase()}</div>
+     <div class="price">KES ${p.price}</div><div class="per">/month · ${p.dailyLimit.toLocaleString()} req/day</div>
+     <p style="color:var(--muted);font-size:14px">${p.blurb}</p>
+     <button class="btn ghost" onclick="pick('${p.id}','${p.name}',${p.price})">${me.plan===p.id?"Renew":"Choose"}</button></div>`).join("");
+}
+function pick(id, name, price){ selected = id; document.getElementById("selPlan").textContent = name + " — KES " + price + "/month"; load(); document.getElementById("selPlan").textContent = name + " — KES " + price + "/month"; }
+function copyKey(btn){ navigator.clipboard.writeText(me.apiKey).then(()=>{ btn.textContent="Copied!"; setTimeout(()=>btn.textContent="Copy key",1200); }); }
+async function regen(){ if(!confirm("Regenerate? Your old key stops working immediately.")) return;
+  const d = await (await fetch("/api/auth/regenerate-key",{method:"POST"})).json(); if (d.success) load(); }
+async function buy(){
+  const btn = document.getElementById("buyBtn"); const msg = document.getElementById("payMsg");
+  btn.disabled = true; msg.textContent = "Sending STK push…";
+  const r = await fetch("/api/payments/buy", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ plan: selected, phone: document.getElementById("phone").value }) });
+  const d = await r.json();
+  if (!d.success) { msg.innerHTML = '<span class="err">' + d.message + "</span>"; btn.disabled = false; return; }
+  msg.textContent = d.data.message + " Waiting for confirmation…";
+  const pid = d.data.paymentId;
+  const timer = setInterval(async () => {
+    const s = await (await fetch("/api/payments/status/" + pid)).json();
+    if (s.data && s.data.status === "success") { clearInterval(timer); msg.textContent = "Payment confirmed — your plan is active!"; load(); btn.disabled = false; }
+    if (s.data && s.data.status === "failed") { clearInterval(timer); msg.innerHTML = '<span class="err">Payment failed or was cancelled. Try again.</span>'; btn.disabled = false; }
+  }, 3000);
+  setTimeout(() => { clearInterval(timer); if (btn.disabled) { msg.textContent = "Still waiting — if you completed the payment, refresh this page shortly."; btn.disabled = false; } }, 120000);
+}
+load();
+</script></body></html>

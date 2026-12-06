@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register — Cinemax API</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><a class="logo" href="/"><span class="mark">C</span><span>CINEMAX API<small>by Bera Tech</small></span></a></header>
+<form class="form" id="f">
+  <h2>Create your account</h2>
+  <p style="color:var(--muted)">Your Demo API key (100 requests/day, every endpoint) is issued instantly.</p>
+  <label>Full name</label><input id="name" required>
+  <label>Email</label><input id="email" type="email" required>
+  <label>Password (6+ characters)</label><input id="password" type="password" required minlength="6">
+  <button class="btn" type="submit">Register &amp; get my key</button>
+  <div class="msg" id="msg"></div>
+  <p class="msg">Already have an account? <a href="/login">Login</a></p>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: name.value, email: email.value, password: password.value }) });
+  const d = await r.json();
+  if (d.success) location.href = "/dashboard";
+  else document.getElementById("msg").innerHTML = '<span class="err">' + d.message + "</span>";
+});
+</script></body></html>

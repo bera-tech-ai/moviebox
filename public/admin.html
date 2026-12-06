@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Cinemax API</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header>
+  <a class="logo" href="/"><span class="mark">C</span><span>CINEMAX API<small>Admin</small></span></a>
+  <nav><a href="/dashboard">Dashboard</a><a href="/">Site</a></nav>
+</header>
+<section>
+  <h2>Overview</h2>
+  <div class="stats" id="ov"></div>
+</section>
+<section>
+  <h2>Members</h2>
+  <div style="overflow:auto"><table id="users"><thead><tr>
+    <th>Member</th><th>Plan (effective)</th><th>Today</th><th>Expires</th><th>Key</th><th>Actions</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+<section>
+  <h2>Recent payments</h2>
+  <div style="overflow:auto"><table id="pays"><thead><tr>
+    <th>When</th><th>Member</th><th>Plan</th><th>Amount</th><th>Phone</th><th>Status</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+<footer>© 2026 Bera Tech · Admin</footer>
+<script>
+function esc(s){ return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+async function load(){
+  const me = await (await fetch("/api/auth/me")).json();
+  if (!me.success || !me.data.user.is_admin) { document.body.innerHTML = "<section><h2>Admin only</h2><p>Login with the admin account.</p></section>"; return; }
+  const ov = (await (await fetch("/api/admin/overview")).json()).data;
+  document.getElementById("ov").innerHTML =
+    `<div><b>${ov.members}</b><span>Members</span></div>
+     <div><b>KES ${ov.revenueKes.toLocaleString()}</b><span>Revenue</span></div>
+     <div><b>${ov.requestsToday.toLocaleString()}</b><span>Requests today</span></div>
+     <div><b>${ov.requestsTotal.toLocaleString()}</b><span>Requests total</span></div>
+     <div><b>${Object.entries(ov.plans).map(([k,v]) => k + ": " + v).join(" · ")}</b><span>Keys by plan</span></div>`;
+  const users = (await (await fetch("/api/admin/users")).json()).data;
+  document.querySelector("#users tbody").innerHTML = users.map(u => `<tr>
+    <td><b>${esc(u.name)}</b><br><span style="color:var(--muted)">${esc(u.email)}</span>${u.is_admin ? ' · <span style="color:var(--red)">ADMIN</span>' : ""}</td>
+    <td>${esc(u.effective_plan || "—")}${u.plan !== u.effective_plan ? " (paid: " + esc(u.plan) + ")" : ""}</td>
+    <td>${u.used_today} / ${u.daily_limit ?? "—"}</td>
+    <td>${u.expires_at ? new Date(u.expires_at).toLocaleDateString() : "—"}</td>
+    <td style="font-family:ui-monospace,monospace;font-size:12px">${u.api_key ? esc(u.api_key.slice(0,14)) + "…" : "—"}<br>Status: ${esc(u.status || "—")}</td>
+    <td>
+      <button class="btn ghost" onclick="keyStatus('${u.id}','${u.status === "suspended" ? "active" : "suspended"}')">${u.status === "suspended" ? "Unsuspend" : "Suspend"}</button>
+      <button class="btn ghost" onclick="comp('${u.id}')">Give Pro (30d)</button>
+    </td></tr>`).join("");
+  document.querySelector("#pays tbody").innerHTML = ov.recentPayments.map(p => `<tr>
+    <td>${new Date(p.created_at).toLocaleString()}</td><td>${esc(p.email)}</td><td>${esc(p.plan)}</td>
+    <td>KES ${p.amount}</td><td>${esc(p.phone)}</td><td>${esc(p.status)}</td></tr>`).join("");
+}
+async function keyStatus(id, status){ await fetch("/api/admin/users/" + id + "/key-status", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ status }) }); load(); }
+async function comp(id){ if(!confirm("Give this member Pro free for 30 days?")) return; await fetch("/api/admin/users/" + id + "/plan", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ plan:"pro", days:30 }) }); load(); }
+load();
+</script></body></html>

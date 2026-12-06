@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2","pg":"^8.12.0"},"description":"Cinemax API — production-ready REST APIs for movies, series, live sports, TV, music and novels. By Bera Tech.","engines":{"node":">=18"},"main":"server.js","name":"cinemax-api","scripts":{"start":"node server.js"},"type":"commonjs","version":"1.0.0"}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinemax API — by Bera Tech</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><span class="mark">C</span><span>CINEMAX API<small>by Bera Tech</small></span></a>
+  <nav id="nav">
+    <a href="/#categories">APIs</a><a href="/#pricing">Pricing</a>
+    <a href="/login">Login</a><a class="btn" href="/register" style="padding:8px 16px">Register</a>
+  </nav>
+</header>
+
+<div class="statusbar"><span><span class="dot">●</span> All Systems Online</span><span id="uptime">API v1 · JSON envelope</span></div>
+
+<div class="hero">
+  <h1>Every Movie.<br>Every Match.<br><span class="red">One API.</span></h1>
+  <p>Production-ready REST APIs for movies, series, live sports, TV, music &amp; novels — one clean JSON envelope, powered by Cinemax.</p>
+  <div class="stats">
+    <div><b id="statApis">31</b><span>APIs live</span></div>
+    <div><b>7</b><span>Categories</span></div>
+    <div><b id="statReq">0</b><span>Requests served</span></div>
+    <div><b>100/day</b><span>Free demo</span></div>
+  </div>
+</div>
+
+<section id="categories">
+  <h2>Browse Categories</h2>
+  <div id="catGrid" class="grid"></div>
+</section>
+
+<section id="endpoints">
+  <h2 id="epTitle">Endpoints</h2>
+  <p style="color:var(--muted)">Every call needs your API key — as an <code>x-api-key</code> header or <code>?apikey=</code>. <span id="keyHint">Register free to get your Demo key, then test any endpoint right here.</span></p>
+  <div style="margin:12px 0"><label style="color:var(--muted);font-size:14px">Your API key for the testers</label>
+  <input id="keyInput" placeholder="cx_…" style="width:100%;max-width:520px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:10px"></div>
+  <div id="epGrid" class="grid"></div>
+</section>
+
+<section id="pricing">
+  <h2>Plans</h2>
+  <div id="planGrid" class="plans"></div>
+  <p style="color:var(--muted)">Pay with M-Pesa via PayHero — your plan activates automatically the moment the payment lands. Expired plans fall back to Demo, never to a dead key.</p>
+</section>
+
+<footer>© 2026 Bera Tech · Powered by Cinemax · Developer: BRUCE BERA</footer>
+
+<div class="modal" id="modal"><div class="box">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b id="modalTitle">API Response</b>
+    <button class="btn ghost" onclick="closeModal()">Close</button>
+  </div>
+  <p id="modalMeta" style="color:var(--muted)"></p>
+  <pre id="modalBody"></pre>
+</div></div>
+
+<script src="/site.js"></script>
+</body>
+</html>
