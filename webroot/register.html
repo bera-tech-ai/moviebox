@@ -86,7 +86,7 @@ footer{padding:28px 5vw;color:var(--muted);border-top:1px solid var(--border);ma
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
   const r = await fetch("api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: name.value, email: email.value, password: password.value }) });
+    body: JSON.stringify({ name: document.getElementById("name").value, email: document.getElementById("email").value, password: document.getElementById("password").value }) });
   const d = await r.json();
   if (d.success) { localStorage.setItem("cx_token", d.data.token); location.href = "dashboard"; }
   else document.getElementById("msg").innerHTML = '<span class="err">' + d.message + "</span>";
