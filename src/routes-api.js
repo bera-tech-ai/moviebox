@@ -6,6 +6,7 @@ const { ok, fail } = require("./envelope");
 const { PLANS } = require("./plans");
 
 const { moviebox, sports, livetv, music, news, novels, shorts } = providers;
+const { musicDownload } = require("./ytv");
 
 // --- tiny in-memory TTL cache (playback/search are slow provider calls) ---
 const cache = new Map();
@@ -51,6 +52,22 @@ router.get("/movies/trending", handler((q) => moviebox.trending(int(q.page, 1), 
 router.get("/movies/search", handler((q) => moviebox.search(q.q, int(q.page, 1), int(q.perPage, 30)), { params: ["q"], ttl: 2 * 60e3 }));
 router.get("/movies/detail", handler((q) => moviebox.detail(q.subjectId), { params: ["subjectId"], ttl: 10 * 60e3 }));
 router.get("/movies/playback", handler((q) => moviebox.playback(q.subjectId, q.detailPath, int(q.season, 0), int(q.episode, 0)), { params: ["subjectId"], ttl: 10 * 60e3 }));
+// Download = the same files playback returns, shaped as downloads:
+// one direct MP4 per quality (with file size) + subtitle files.
+router.get("/movies/download", handler(async (q) => {
+  const season = int(q.season, 0), episode = int(q.episode, 0);
+  const pb = await moviebox.playback(q.subjectId, q.detailPath, season, episode);
+  return {
+    subjectId: q.subjectId, season, episode,
+    downloads: pb.streams.map((st) => ({
+      quality: st.label || (st.resolution ? st.resolution + "p" : "Auto"),
+      format: "mp4",
+      size: st.size || null,
+      url: st.url,
+    })),
+    subtitles: pb.subtitles,
+  };
+}, { params: ["subjectId"], ttl: 10 * 60e3 }));
 // Provider caps staff/subject-list at perPage 20 ("perPage too large" above that).
 router.get("/movies/actor", handler((q) => moviebox.actor(q.staffId, q.name, int(q.page, 1), Math.min(int(q.perPage, 20), 20), q.detailPath, q.avatar), { params: ["staffId"], ttl: 10 * 60e3 }));
 
@@ -74,6 +91,17 @@ router.get("/live/channels", handler(() => livetv.liveTv(), { ttl: 60 * 60e3 }))
 
 // ---------------- Music (1) ----------------
 router.get("/music/search", handler((q) => music.search(q.q || "Afrobeats", int(q.page, 1)), { ttl: 2 * 60e3 }));
+router.get("/music/download", async (req, res) => {
+  const { q, id, format, bitrate, quality } = req.query;
+  if (!q && !id) return fail(res, 400, "Provide q (a song name) or id (a video id).");
+  try {
+    const data = await cached("music-dl:" + JSON.stringify(req.query), 2 * 60e3,
+      () => musicDownload({ q, id, format, bitrate, quality }));
+    return ok(res, data);
+  } catch (e) {
+    return fail(res, 502, e.message || "Music download failed. Please try again.");
+  }
+});
 
 // ---------------- Novels (4) ----------------
 router.get("/novels/search", handler((q) => novels.search(q.q || "werewolf"), { ttl: 5 * 60e3 }));
