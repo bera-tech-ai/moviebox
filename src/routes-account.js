@@ -1,7 +1,7 @@
 "use strict";
 const express = require("express");
 const { pool, SCHEMA } = require("./db");
-const { hashPassword, verifyPassword, sessionCookie, clearCookie, requireUser, newApiKey } = require("./auth");
+const { hashPassword, verifyPassword, sessionCookie, clearCookie, requireUser, newApiKey, signSession } = require("./auth");
 const { PLANS } = require("./plans");
 const { effectivePlan } = require("./apikey");
 
@@ -22,7 +22,7 @@ router.post("/register", async (req, res) => {
       `INSERT INTO ${SCHEMA}.api_keys (user_id, api_key, plan) VALUES ($1, $2, 'demo') RETURNING api_key`,
       [user.id, newApiKey()]);
     res.setHeader("Set-Cookie", sessionCookie(user.id));
-    return res.json({ success: true, code: 200, data: { user, apiKey: k.rows[0].api_key, plan: "demo" } });
+    return res.json({ success: true, code: 200, data: { user, apiKey: k.rows[0].api_key, plan: "demo", token: signSession(user.id) } });
   } catch (e) {
     if (e.code === "23505") return res.status(409).json({ success: false, code: 409, message: "An account with this email already exists." });
     return res.status(500).json({ success: false, code: 500, message: "Registration failed." });
@@ -37,7 +37,7 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ success: false, code: 401, message: "Wrong email or password." });
   }
   res.setHeader("Set-Cookie", sessionCookie(user.id));
-  return res.json({ success: true, code: 200, data: { user: { id: user.id, name: user.name, email: user.email, is_admin: user.is_admin } } });
+  return res.json({ success: true, code: 200, data: { user: { id: user.id, name: user.name, email: user.email, is_admin: user.is_admin }, token: signSession(user.id) } });
 });
 
 router.post("/logout", (req, res) => {

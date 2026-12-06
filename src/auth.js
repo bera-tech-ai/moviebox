@@ -25,9 +25,18 @@ function signSession(userId) {
   return `${payload}.${sig}`;
 }
 function readSession(req) {
-  const raw = (req.headers.cookie || "").split(";").map(s => s.trim()).find(s => s.startsWith("cx_session="));
-  if (!raw) return null;
-  const [payload, sig] = raw.slice("cx_session=".length).split(".");
+  // Bearer token first: the site is served under a path prefix on shared
+  // hosting, where cookie paths cannot be scoped reliably. Login/register
+  // responses return the token; the pages store it and send it as a header.
+  let token = null;
+  const auth = req.headers.authorization || "";
+  if (auth.startsWith("Bearer ")) token = auth.slice(7);
+  if (!token) {
+    const raw = (req.headers.cookie || "").split(";").map(s => s.trim()).find(s => s.startsWith("cx_session="));
+    if (raw) token = raw.slice("cx_session=".length);
+  }
+  if (!token) return null;
+  const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
   const expect = crypto.createHmac("sha256", SECRET).update(payload).digest("base64url");
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) return null;
@@ -67,6 +76,6 @@ function newApiKey() {
 }
 
 module.exports = {
-  hashPassword, verifyPassword, sessionCookie, clearCookie,
+  hashPassword, verifyPassword, sessionCookie, clearCookie, signSession,
   currentUser, requireUser, requireAdmin, newApiKey,
 };

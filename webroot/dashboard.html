@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard — Cinemax API</title><link rel="stylesheet" href="/style.css"></head>
+<title>Dashboard — Cinemax API</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <header>
-  <a class="logo" href="/"><span class="mark">C</span><span>CINEMAX API<small>by Bera Tech</small></span></a>
-  <nav><a href="/">APIs</a><a href="#" onclick="logout()">Logout</a></nav>
+  <a class="logo" href="./"><span class="mark">C</span><span>CINEMAX API<small>by Bera Tech</small></span></a>
+  <nav><a href="./">APIs</a><a href="#" onclick="logout()">Logout</a></nav>
 </header>
 <section>
   <h2 id="hello">Dashboard</h2>
@@ -43,10 +43,11 @@
 <footer>© 2026 Bera Tech · Cinemax API</footer>
 <script>
 let me = null, selected = "personal";
-async function logout(){ await fetch("/api/auth/logout",{method:"POST"}); location.href="/"; }
+const T=()=>localStorage.getItem("cx_token");const H=()=>T()?{Authorization:"Bearer "+T()}:{};
+async function logout(){ await fetch("api/auth/logout",{method:"POST",headers:H()}); localStorage.removeItem("cx_token"); location.href="./"; }
 async function load(){
-  const r = await fetch("/api/auth/me"); const d = await r.json();
-  if (!d.success) { location.href = "/login"; return; }
+  const r = await fetch("api/auth/me",{headers:H()}); const d = await r.json();
+  if (!d.success) { location.href = "login"; return; }
   me = d.data;
   document.getElementById("hello").textContent = "Karibu, " + me.user.name;
   document.getElementById("key").textContent = me.apiKey;
@@ -65,17 +66,17 @@ async function load(){
 function pick(id, name, price){ selected = id; document.getElementById("selPlan").textContent = name + " — KES " + price + "/month"; load(); document.getElementById("selPlan").textContent = name + " — KES " + price + "/month"; }
 function copyKey(btn){ navigator.clipboard.writeText(me.apiKey).then(()=>{ btn.textContent="Copied!"; setTimeout(()=>btn.textContent="Copy key",1200); }); }
 async function regen(){ if(!confirm("Regenerate? Your old key stops working immediately.")) return;
-  const d = await (await fetch("/api/auth/regenerate-key",{method:"POST"})).json(); if (d.success) load(); }
+  const d = await (await fetch("api/auth/regenerate-key",{method:"POST",headers:H()})).json(); if (d.success) load(); }
 async function buy(){
   const btn = document.getElementById("buyBtn"); const msg = document.getElementById("payMsg");
   btn.disabled = true; msg.textContent = "Sending STK push…";
-  const r = await fetch("/api/payments/buy", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ plan: selected, phone: document.getElementById("phone").value }) });
+  const r = await fetch("api/payments/buy", { method:"POST", headers:{"Content-Type":"application/json",...H()}, body: JSON.stringify({ plan: selected, phone: document.getElementById("phone").value }) });
   const d = await r.json();
   if (!d.success) { msg.innerHTML = '<span class="err">' + d.message + "</span>"; btn.disabled = false; return; }
   msg.textContent = d.data.message + " Waiting for confirmation…";
   const pid = d.data.paymentId;
   const timer = setInterval(async () => {
-    const s = await (await fetch("/api/payments/status/" + pid)).json();
+    const s = await (await fetch("api/payments/status/" + pid, {headers:H()})).json();
     if (s.data && s.data.status === "success") { clearInterval(timer); msg.textContent = "Payment confirmed — your plan is active!"; load(); btn.disabled = false; }
     if (s.data && s.data.status === "failed") { clearInterval(timer); msg.innerHTML = '<span class="err">Payment failed or was cancelled. Try again.</span>'; btn.disabled = false; }
   }, 3000);

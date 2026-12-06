@@ -1,33 +1,34 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
+const T=()=>localStorage.getItem("cx_token");const H=()=>T()?{Authorization:"Bearer "+T()}:{};
 let catalogue = { categories: [], endpoints: [] };
 let activeCat = "movies";
 
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 async function init() {
-  const stats = await (await fetch("/api/stats")).json().catch(() => null);
+  const stats = await (await fetch("api/stats")).json().catch(() => null);
   if (stats && stats.data) {
     $("#statReq").textContent = Number(stats.data.totalRequests).toLocaleString();
     $("#statApis").textContent = stats.data.endpoints;
   }
-  catalogue = (await (await fetch("/api/catalogue")).json()).data;
+  catalogue = (await (await fetch("api/catalogue")).json()).data;
   renderCategories();
   renderEndpoints();
   renderPlans();
   // If logged in, prefill the tester key with the member's own key.
-  const me = await (await fetch("/api/auth/me")).json().catch(() => null);
+  const me = await (await fetch("api/auth/me", { headers: H() })).json().catch(() => null);
   if (me && me.success) {
     $("#keyInput").value = me.data.apiKey || "";
     $("#keyHint").textContent = "You are logged in — the testers are using your own key.";
-    $("#nav").innerHTML = '<a href="/#categories">APIs</a><a href="/dashboard">Dashboard</a>' +
-      (me.data.user.is_admin ? '<a href="/admin">Admin</a>' : "") +
+    $("#nav").innerHTML = '<a href="#categories">APIs</a><a href="dashboard">Dashboard</a>' +
+      (me.data.user.is_admin ? '<a href="admin">Admin</a>' : "") +
       '<a href="#" onclick="logout()">Logout</a>';
   }
 }
 async function logout() {
-  await fetch("/api/auth/logout", { method: "POST" });
-  location.href = "/";
+  await fetch("api/auth/logout", { method: "POST", headers: H() }); localStorage.removeItem("cx_token");
+  location.href = "./";
 }
 
 function renderCategories() {
@@ -62,7 +63,7 @@ function buildUrl(e, withKey) {
   });
   if (withKey) { const k = $("#keyInput").value.trim(); if (k) qs.set("apikey", k); }
   const s = qs.toString();
-  return e.path + (s ? "?" + s : "");
+  return e.path.replace(/^\//, "") + (s ? "?" + s : "");
 }
 
 async function runTest(i, btn) {
@@ -86,20 +87,20 @@ async function runTest(i, btn) {
 }
 function copyUrl(i, btn) {
   const e = catalogue.endpoints.filter(x => x.category === activeCat)[i];
-  const url = location.origin + buildUrl(e, true);
+  const url = new URL(buildUrl(e, true), location.href).href;
   navigator.clipboard.writeText(url).then(() => { btn.textContent = "Copied!"; setTimeout(() => btn.textContent = "Copy", 1200); });
 }
 function closeModal() { $("#modal").classList.remove("open"); }
 
 async function renderPlans() {
-  const plans = (await (await fetch("/api/plans")).json()).data;
+  const plans = (await (await fetch("api/plans")).json()).data;
   $("#planGrid").innerHTML = Object.values(plans).map(p => `
     <div class="plan ${p.id === "personal" ? "hot" : ""}">
       <div style="color:var(--muted);font-weight:700">${esc(p.name.toUpperCase())}</div>
       <div class="price">${p.price === 0 ? "Free" : "KES " + p.price}</div>
       <div class="per">${p.price === 0 ? p.dailyLimit.toLocaleString() + " req/day" : "/month · " + p.dailyLimit.toLocaleString() + " req/day"}</div>
       <p style="color:var(--muted);font-size:14px">${esc(p.blurb)}</p>
-      <a class="btn ${p.id === "personal" ? "" : "ghost"}" href="/dashboard" style="display:inline-block">${p.price === 0 ? "Start free" : "Upgrade"}</a>
+      <a class="btn ${p.id === "personal" ? "" : "ghost"}" href="dashboard" style="display:inline-block">${p.price === 0 ? "Start free" : "Upgrade"}</a>
     </div>`).join("");
 }
 init();
