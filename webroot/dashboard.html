@@ -96,7 +96,7 @@ footer{padding:28px 5vw;color:var(--muted);border-top:1px solid var(--border);ma
     </div>
   </div>
 </section>
-<section>
+<section id="upgradeSection">
   <h2>Upgrade / renew</h2>
   <div class="plans" id="plans"></div>
   <div class="card" style="margin-top:16px;max-width:520px">
@@ -121,6 +121,14 @@ async function load(){
   document.getElementById("hello").textContent = "Karibu, " + me.user.name;
   document.getElementById("key").textContent = me.apiKey;
   document.getElementById("keyStatus").textContent = "Status: " + me.keyStatus;
+  if (me.plan === "owner") {
+    document.getElementById("planName").textContent = "Owner account";
+    document.getElementById("expiry").textContent = "· unlimited access — no plan";
+    document.getElementById("usageBar").style.width = "100%";
+    document.getElementById("usageText").textContent = me.usedToday.toLocaleString() + " requests today · no daily limit";
+    document.getElementById("upgradeSection").style.display = "none";
+    return;
+  }
   document.getElementById("planName").textContent = me.planName + " plan";
   document.getElementById("expiry").textContent = me.expiresAt ? "· expires " + new Date(me.expiresAt).toLocaleDateString() : "· no expiry";
   const pct = Math.min(100, Math.round(me.usedToday / me.dailyLimit * 100));

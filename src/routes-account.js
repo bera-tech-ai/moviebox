@@ -54,7 +54,8 @@ router.get("/me", requireUser, async (req, res) => {
     const u = await pool.query(`SELECT count FROM ${SCHEMA}.usage_daily WHERE user_id = $1 AND day = CURRENT_DATE`, [req.user.id]);
     usedToday = u.rows[0] ? u.rows[0].count : 0;
   }
-  const planId = key ? effectivePlan(key) : "demo";
+  const isOwner = !!req.user.is_admin;
+  const planId = isOwner ? "owner" : (key ? effectivePlan(key) : "demo");
   return res.json({
     success: true, code: 200,
     data: {
@@ -62,10 +63,10 @@ router.get("/me", requireUser, async (req, res) => {
       apiKey: key ? key.api_key : null,
       keyStatus: key ? key.status : null,
       plan: planId,
-      planName: PLANS[planId].name,
-      dailyLimit: PLANS[planId].dailyLimit,
+      planName: isOwner ? "Owner" : PLANS[planId].name,
+      dailyLimit: isOwner ? null : PLANS[planId].dailyLimit,
       usedToday,
-      expiresAt: key ? key.expires_at : null,
+      expiresAt: isOwner ? null : (key ? key.expires_at : null),
       plans: PLANS,
     },
   });

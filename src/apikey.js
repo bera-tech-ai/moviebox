@@ -14,7 +14,7 @@ function effectivePlan(keyRow) {
 async function findKey(apiKey) {
   if (!apiKey || typeof apiKey !== "string") return null;
   const r = await pool.query(
-    `SELECT k.*, u.email, u.name FROM ${SCHEMA}.api_keys k
+    `SELECT k.*, u.email, u.name, u.is_admin FROM ${SCHEMA}.api_keys k
      JOIN ${SCHEMA}.users u ON u.id = k.user_id WHERE k.api_key = $1`, [apiKey]);
   return r.rows[0] || null;
 }
@@ -48,6 +48,12 @@ async function apiKeyAuth(req, res, next) {
     const keyRow = await findKey(apiKey);
     if (!keyRow) return fail(res, 401, "Invalid or missing API key. Get yours at /register.");
     if (keyRow.status !== "active") return fail(res, 403, "This API key is suspended. Contact Bera Tech.");
+    // The owner/admin is not a customer: no plan, no quota.
+    if (keyRow.is_admin) {
+      req.apiUser = { userId: keyRow.user_id, plan: "owner", usedToday: 0, dailyLimit: null };
+      recordUse(keyRow.user_id, req.baseUrl + req.path).catch(() => {});
+      return next();
+    }
     const planId = effectivePlan(keyRow);
     const plan = PLANS[planId];
     const used = await claimQuota(keyRow.user_id, plan.dailyLimit);
