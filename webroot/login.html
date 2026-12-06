@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Login — Cinemax API</title><style>
+<title>Login — Cinemax API</title>
+<script>
+(function(){var p=location.pathname;
+if(/\/web\/[^\/]+$/.test(p)){location.replace(p+"/"+location.search+location.hash);}
+else if(/\/(dashboard|login|register|admin)\/$/.test(p)){location.replace(p.slice(0,-1)+location.search+location.hash);}
+})();
+</script>
+<style>
 :root{
   --bg:#070708; --surface:#151515; --raised:#1b1b1b; --border:#2a2a2a;
   --red:#ff151b; --text:#f5f5f5; --muted:#a7a7a7; --green:#27d962;
