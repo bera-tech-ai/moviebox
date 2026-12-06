@@ -28,7 +28,7 @@ app.use("/api/payments", require("./src/routes-payments"));
 app.use("/api/admin", require("./src/routes-admin"));
 
 // Pages
-const pub = path.join(__dirname, "public");
+const pub = path.join(__dirname, "webroot");
 app.use(express.static(pub, { extensions: ["html"] }));
 app.get("/", (req, res) => res.sendFile(path.join(pub, "index.html")));
 
