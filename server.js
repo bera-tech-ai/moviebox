@@ -9,7 +9,33 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 
+// Start listening immediately; the database initialises in the background so
+// slow DB connections can never fail a host's port check. API routes wait
+// for readiness (bounded), static pages and health answer at once.
+let dbReadyResolve;
+const dbReady = new Promise((resolve) => { dbReadyResolve = resolve; });
+(async () => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await initDb();
+      console.log("database ready");
+      dbReadyResolve(true);
+      return;
+    } catch (e) {
+      console.error(`DB init attempt ${attempt} failed:`, e.message);
+      if (attempt >= 5) { dbReadyResolve(false); return; }
+      await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
+  }
+})();
+
 app.get("/api/health", (req, res) => res.json({ ok: true, service: "cinemax-api" }));
+app.use("/api", async (req, res, next) => {
+  const ready = await Promise.race([dbReady, new Promise((r) => setTimeout(() => r("timeout"), 20000))]);
+  if (ready !== true) return res.status(503).json({ success: false, code: 503, message: "Service is starting up. Try again in a moment." });
+  return next();
+});
+
 app.get("/api/stats", async (req, res) => {
   const r = await pool.query(`SELECT value FROM ${SCHEMA}.stats WHERE key='total_requests'`);
   return ok(res, {
@@ -33,8 +59,4 @@ app.use(express.static(pub, { extensions: ["html"] }));
 app.get("/", (req, res) => res.sendFile(path.join(pub, "index.html")));
 
 const PORT = process.env.PORT || 3000;
-initDb()
-  .then(() => {
-    app.listen(PORT, () => console.log(`cinemax-api listening on :${PORT}`));
-  })
-  .catch((e) => { console.error("DB init failed:", e.message); process.exit(1); });
+app.listen(PORT, () => console.log(`cinemax-api listening on :${PORT}`));
