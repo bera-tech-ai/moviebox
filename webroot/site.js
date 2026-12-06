@@ -7,17 +7,17 @@ let activeCat = "movies";
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 async function init() {
-  const stats = await (await fetch("api/stats")).json().catch(() => null);
+  const stats = await (await fetch("api/stats")).json().catch(() => null).catch(() => null);
   if (stats && stats.data) {
     $("#statReq").textContent = Number(stats.data.totalRequests).toLocaleString();
     $("#statApis").textContent = stats.data.endpoints;
   }
-  catalogue = (await (await fetch("api/catalogue")).json()).data;
+  try { catalogue = (await (await fetch("api/catalogue")).json()).data; } catch { catalogue = { categories: [], endpoints: [] }; }
   renderCategories();
   renderEndpoints();
-  renderPlans();
+  renderPlans().catch(() => {});
   // If logged in, prefill the tester key with the member's own key.
-  const me = await (await fetch("api/auth/me", { headers: H() })).json().catch(() => null);
+  const me = await (await fetch("api/auth/me", { headers: H() })).json().catch(() => null).catch(() => null);
   if (me && me.success) {
     $("#keyInput").value = me.data.apiKey || "";
     $("#keyHint").textContent = "You are logged in — the testers are using your own key.";
