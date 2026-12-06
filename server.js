@@ -58,5 +58,10 @@ const pub = path.join(__dirname, "webroot");
 app.use(express.static(pub, { extensions: ["html"] }));
 app.get("/", (req, res) => res.sendFile(path.join(pub, "index.html")));
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, "0.0.0.0", () => console.log(`cinemax-api listening on :${PORT}`));
+// On a classic host (BeraHost/local) this file is run directly and listens.
+// On Vercel it is imported by api/index.js as a serverless handler instead.
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, "0.0.0.0", () => console.log(`cinemax-api listening on :${PORT}`));
+}
+module.exports = app;
