@@ -81,8 +81,8 @@ async function initDb() {
       `INSERT INTO ${SCHEMA}.users (name, email, password_hash, is_admin)
        VALUES ('Bruce Bera', $1, $2, true)
        ON CONFLICT (email) DO UPDATE SET is_admin = true`,
-      [process.env.ADMIN_EMAIL.toLowerCase(), hashPassword(process.env.ADMIN_PASSWORD)]);
-    const admin = await pool.query(`SELECT id FROM ${SCHEMA}.users WHERE email = $1`, [process.env.ADMIN_EMAIL.toLowerCase()]);
+      [process.env.ADMIN_EMAIL.trim().toLowerCase(), hashPassword(process.env.ADMIN_PASSWORD)]);
+    const admin = await pool.query(`SELECT id FROM ${SCHEMA}.users WHERE email = $1`, [process.env.ADMIN_EMAIL.trim().toLowerCase()]);
     const { newApiKey } = require("./auth");
     await pool.query(
       `INSERT INTO ${SCHEMA}.api_keys (user_id, api_key, plan)
